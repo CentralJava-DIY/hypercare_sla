@@ -4,8 +4,984 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Monitoring Hypercare SLA Central Java</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'Segoe UI', 'sans-serif'] },
+          colors: {
+            brand: {
+              dark: '#B71C1C',
+              main: '#C62828',
+              soft: '#FFEBEE',
+              grayDark: '#424242',
+              grayMid: '#616161',
+              grayLight: '#F5F5F5',
+              border: '#E0E0E0'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      background-color: #F5F5F5;
+      color: #424242;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #F5F5F5;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #BDBDBD;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #9E9E9E;
+    }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease;
+    }
+    th.sortable:hover {
+      background-color: #B71C1C;
+    }
+    .card-lead {
+      transition: all 0.2s ease;
+    }
+    .card-lead:hover {
+      border-color: #C62828;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(198, 40, 40, 0.08);
+    }
+    .card-lead.active {
+      border-color: #C62828;
+      background-color: #FFEBEE;
+      box-shadow: 0 6px 16px rgba(198, 40, 40, 0.12);
+    }
+  </style>
 </head>
-<body>
-  <!-- Source dashboard akan ditambahkan di sini. -->
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl border border-brand-border bg-brand-grayDark px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+    <span id="toastIcon"></span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- Container Utama (Full Page) -->
+  <div class="w-full space-y-4 p-2 sm:p-3">
+
+    <!-- HEADER UTAMA -->
+    <header class="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+      <div class="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-grayMid">
+            CENTRAL JAVA &bull; HYPERCARE SLA MONITORING
+          </p>
+          <h1 class="mt-1 text-xl font-extrabold tracking-tight text-brand-grayDark sm:text-2xl lg:text-3xl">
+            Dashboard Monitoring Hypercare <span class="text-brand-main">SLA Central Java</span>
+          </h1>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
+          <!-- Navigasi Tab -->
+          <div class="inline-flex rounded-xl border border-brand-border bg-brand-grayLight p-1" role="tablist">
+            <button type="button" data-tab="all" class="tab-btn rounded-lg bg-brand-main px-3 py-2 text-xs font-semibold text-white shadow-sm transition sm:text-sm">
+              Semua Tabel
+            </button>
+            <button type="button" data-tab="kpi" class="tab-btn rounded-lg px-3 py-2 text-xs font-semibold text-brand-grayMid transition hover:text-brand-grayDark sm:text-sm">
+              KPI &amp; Region
+            </button>
+            <button type="button" data-tab="gerai" class="tab-btn rounded-lg px-3 py-2 text-xs font-semibold text-brand-grayMid transition hover:text-brand-grayDark sm:text-sm">
+              Level Gerai
+            </button>
+          </div>
+
+          <!-- Top Action -->
+          <button type="button" id="btnCopy" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-border bg-white px-3.5 py-2 text-xs font-semibold text-brand-grayDark shadow-sm transition hover:border-brand-grayMid hover:bg-brand-grayLight sm:text-sm">
+            <svg class="h-4 w-4 text-brand-grayMid" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Salin Ringkasan
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Meta Timestamp -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-brand-border bg-brand-grayLight px-4 py-2.5 text-xs font-medium text-brand-grayMid sm:px-6">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>Tanggal Laporan: <strong class="text-brand-grayDark">2027-01-01</strong></span>
+          <span class="hidden text-brand-border sm:inline">|</span>
+          <span>Before (Start): <strong class="text-brand-grayDark">15:48:11</strong></span>
+          <span class="hidden text-brand-border sm:inline">|</span>
+          <span>After (End): <strong class="text-brand-main">15:46:38</strong></span>
+        </div>
+        <span class="rounded-full border border-brand-border bg-white px-2.5 py-0.5 text-[11px] font-semibold text-brand-grayDark">
+          Total Data: 122 Gerai &bull; 7 Area Lead
+        </span>
+      </div>
+    </header>
+
+    <!-- KARTU INTERAKTIF AREA LEAD (7 Kartu) -->
+    <section id="sectionLeadCards" class="rounded-2xl border border-brand-border bg-white p-4 shadow-sm sm:p-5">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-brand-grayDark sm:text-lg">Performa Recovery Rate per Area Lead</h2>
+          <p class="text-xs text-brand-grayMid">Klik Area Lead untuk memfilter tabel Perform Level Gerai secara langsung (urutan terburuk ke terbaik)</p>
+        </div>
+        <button type="button" id="btnResetLead" class="hidden rounded-lg border border-brand-main bg-brand-soft px-3 py-1.5 text-xs font-semibold text-brand-dark transition hover:bg-brand-main hover:text-white">
+          Reset Filter Area Lead
+        </button>
+      </div>
+      <div id="leadCardsGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7"></div>
+    </section>
+
+    <!-- SECTION: KPI & REGION -->
+    <div id="sectionKpiRegion" class="space-y-5">
+
+      <!-- Card A: RINGKASAN KPI SLA -->
+      <section id="cardKpiTable" class="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-grayDark px-4 py-3 sm:px-5">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-white">Ringkasan KPI SLA</h2>
+            <span class="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white">Before vs After</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" data-html2canvas-ignore="true">
+            <button type="button" id="btnPngKpi" class="inline-flex items-center gap-1 rounded-lg bg-brand-main px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              Copy Image
+            </button>
+            <button type="button" id="btnCsvKpi" class="inline-flex items-center gap-1 rounded-lg bg-[#616161] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-[#333333]">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="table-scroll overflow-x-auto">
+          <table class="w-full border-collapse text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-brand-main text-white">
+                <th class="whitespace-nowrap border-r border-brand-dark px-4 py-3 font-semibold">Kategori SLA</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-4 py-3 text-right font-semibold">Start (15:48)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-4 py-3 text-right font-semibold">End (15:46)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-4 py-3 text-right font-semibold">Progress</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-4 py-3 text-right font-semibold">Recovery Rate (%)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-4 py-3 text-right font-semibold">Belum ANT (End)</th>
+                <th class="whitespace-nowrap px-4 py-3 text-right font-semibold">Nilai COD (End)</th>
+              </tr>
+            </thead>
+            <tbody id="kpiTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Card B: PERFORM LEVEL REGION (AREA LEAD) -->
+      <section id="cardRegionTable" class="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-grayDark px-4 py-3 sm:px-5">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-white">Perform Level Region (Area Lead)</h2>
+            <span class="rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white">Terburuk ke Terbaik</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" data-html2canvas-ignore="true">
+            <button type="button" id="btnPngRegion" class="inline-flex items-center gap-1 rounded-lg bg-brand-main px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              Copy Image
+            </button>
+            <button type="button" id="btnCsvRegion" class="inline-flex items-center gap-1 rounded-lg bg-[#616161] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-[#333333]">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="table-scroll overflow-x-auto">
+          <table class="w-full border-collapse text-xs">
+            <thead>
+              <tr class="bg-brand-main text-white">
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-left font-semibold">Area Lead</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">NDD (S)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">NDD (E)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Akan Over (S)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Akan Over (E)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Sudah Over (S)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Sudah Over (E)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Total (S)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Total (E)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Progress</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Recovery Rate (%)</th>
+                <th class="whitespace-nowrap border-r border-brand-dark px-3 py-3 text-right font-semibold">Belum ANT</th>
+                <th class="whitespace-nowrap px-3 py-3 text-right font-semibold">Nilai COD</th>
+              </tr>
+            </thead>
+            <tbody id="regionTableBody"></tbody>
+            <tfoot id="regionTableFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- Card C: PERBANDINGAN VOLUME PAKET PER AREA LEAD (Chart.js) -->
+      <section id="cardChartSection" class="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-grayDark px-4 py-3 sm:px-5">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold uppercase tracking-wide text-white">Perbandingan Volume Paket per Area Lead</h2>
+            <span class="hidden rounded-md bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white sm:inline">Start vs End</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-3 text-xs font-semibold text-white">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 rounded-sm bg-[#757575]"></span> Total Start
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-3 w-3 rounded-sm bg-[#C62828]"></span> Total End
+              </span>
+            </div>
+            <button type="button" id="btnPngChart" data-html2canvas-ignore="true" class="inline-flex items-center gap-1 rounded-lg bg-brand-main px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              Copy Image
+            </button>
+          </div>
+        </div>
+        <div class="p-4 sm:p-5">
+          <div class="relative h-[300px] w-full sm:h-[340px]">
+            <canvas id="regionChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Card D: PERFORM LEVEL GERAI (122 Gerai) -->
+    <section id="sectionGerai" class="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-grayDark px-4 py-3 sm:px-5">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wide text-white">Perform Level Gerai</h2>
+          <span id="geraiCountBadge" class="rounded-full bg-brand-main px-2.5 py-0.5 text-[11px] font-bold text-white">122 Gerai</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="hidden text-[11px] text-white/80 sm:inline">Klik header kolom untuk urutkan</span>
+          <div class="flex flex-wrap items-center gap-1.5" data-html2canvas-ignore="true">
+            <button type="button" id="btnPngGerai" class="inline-flex items-center gap-1 rounded-lg bg-brand-main px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-dark">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+              Copy Image
+            </button>
+            <button type="button" id="btnCsvGerai" class="inline-flex items-center gap-1 rounded-lg bg-[#616161] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-[#333333]">
+              <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+              Export CSV
+            </button>
+            <select id="selExportEnd" aria-label="Export Data End" class="rounded-lg border border-white/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-brand-grayDark focus:outline-none">
+              <option value="">Export Data End...</option>
+              <option value="NDD">NDD_End (104 resi)</option>
+              <option value="AKOV">Akan Oversla_End (6.673 resi)</option>
+              <option value="OV">Sudah Oversla_End (3.332 resi)</option>
+              <option value="ALL">Semua End (10.109 resi)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="flex flex-col gap-2 border-b border-brand-border bg-brand-grayLight p-3 sm:flex-row sm:items-center sm:justify-between sm:px-5" data-html2canvas-ignore="true">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <select id="filterLead" class="rounded-lg border border-brand-border bg-white px-3 py-2 text-xs font-medium text-brand-grayDark focus:border-brand-main focus:outline-none sm:w-52">
+            <option value="ALL">Semua Area Lead</option>
+          </select>
+          <input type="text" id="filterSearch" placeholder="Cari Branch Name..." class="rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-grayDark focus:border-brand-main focus:outline-none sm:w-64" />
+        </div>
+        <button type="button" id="btnResetAllFilters" class="rounded-lg border border-brand-border bg-white px-3 py-2 text-xs font-semibold text-brand-grayMid transition hover:border-brand-main hover:text-brand-main">
+          Reset Filter
+        </button>
+      </div>
+
+      <div class="table-scroll overflow-x-auto">
+        <table class="w-full border-collapse text-xs">
+          <thead>
+            <tr class="bg-brand-main text-white">
+              <th data-sort="branch" class="sortable whitespace-nowrap border-r border-brand-dark px-3 py-3 text-left font-semibold">Branch Name <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="lead" class="sortable whitespace-nowrap border-r border-brand-dark px-3 py-3 text-left font-semibold">Area Lead <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="nddS" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">NDD (S) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="nddE" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">NDD (E) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="akS" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Akan Over (S) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="akE" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Akan Over (E) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="ovS" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Sudah Over (S) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="ovE" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Sudah Over (E) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="totS" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Total (S) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="totE" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Total (E) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="recNum" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Recovery Rate (%) <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="belumAnt" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Belum ANT <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="sudahAnt" class="sortable whitespace-nowrap border-r border-brand-dark px-2.5 py-3 text-right font-semibold">Sudah ANT <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+              <th data-sort="cod" class="sortable whitespace-nowrap px-3 py-3 text-right font-semibold">Nilai COD At Risk <span class="sort-ind ml-1 opacity-70">&#8597;</span></th>
+            </tr>
+          </thead>
+          <tbody id="geraiTableBody"></tbody>
+          <tfoot id="geraiTableFoot" class="bg-[#EEEEEE] font-bold text-brand-grayDark"></tfoot>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Modal Preview PNG -->
+  <div id="pngModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+    <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-brand-border bg-brand-grayDark px-4 py-3 text-white">
+        <h3 id="pngModalTitle" class="text-sm font-bold">Preview Gambar untuk WhatsApp</h3>
+        <button type="button" id="closePngModal" class="rounded-lg px-2 py-1 text-sm font-bold hover:bg-white/10">&times;</button>
+      </div>
+      <div class="table-scroll flex-1 overflow-auto bg-brand-grayLight p-4 text-center">
+        <p id="pngModalHint" class="mb-3 text-xs text-brand-grayMid">Salin otomatis diblokir oleh sandbox. Klik kanan gambar &rarr; <strong>Salin gambar</strong> (atau tekan lama di HP) lalu <strong>Ctrl+V</strong> di WhatsApp.</p>
+        <img id="pngPreviewImg" alt="Preview PNG" class="mx-auto max-w-full rounded-lg border border-brand-border bg-white shadow-sm" />
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-brand-border bg-white px-4 py-3">
+        <a id="pngDownloadLink" href="#" download="SLA_Report.png" class="rounded-lg border border-brand-border bg-brand-grayLight px-3.5 py-2 text-xs font-semibold text-brand-grayDark transition hover:bg-gray-200">Simpan PNG (Cadangan)</a>
+        <button type="button" id="btnClosePngFooter" class="rounded-lg bg-brand-main px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-dark">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REPORT_META = {
+      date: "2027-01-01",
+      beforeTime: "15:48:11",
+      afterTime: "15:46:38"
+    };
+
+    const KPI_DATA = [
+      { label: "NDD", start: 149, end: 104, progress: -45, rate: "30.2%", belumAnt: 48, cod: 1740950 },
+      { label: "Akan Over SLA", start: 8576, end: 6673, progress: -1903, rate: "22.2%", belumAnt: 3499, cod: 196407000 },
+      { label: "Sudah Over SLA", start: 3974, end: 3332, progress: -642, rate: "16.2%", belumAnt: 2263, cod: 186663000 }
+    ];
+
+    const AREA_LEAD_RAW = [
+      ["Ade F", 6, 6, 1678, 1394, 877, 762, 2561, 2162, 399, "15.6%", 1491, 76003000],
+      ["Prananda K", 15, 14, 1562, 1220, 713, 614, 2290, 1848, 442, "19.3%", 1273, 72207800],
+      ["Bagus Ari M", 9, 4, 1561, 1172, 702, 566, 2272, 1742, 530, "23.3%", 760, 60249900],
+      ["Putra Adi P", 55, 35, 1593, 1151, 571, 465, 2219, 1651, 568, "25.6%", 764, 52395800],
+      ["Agus Budi H", 22, 15, 756, 610, 490, 402, 1268, 1027, 241, "19.0%", 637, 43188100],
+      ["Agus Arif D", 3, 3, 759, 642, 371, 337, 1133, 982, 151, "13.3%", 561, 46189300],
+      ["Heri Setiawan", 39, 27, 667, 484, 250, 186, 956, 697, 259, "27.1%", 324, 34576700]
+    ];
+
+    const GERAI_ROWS = [
+      ["DIY Danurejan LM", "Ade F", 0, 0, 230, 219, 240, 225, 470, 444, "5.5%", 400, 44, 14329100],
+      ["Bantul Banguntapan LM", "Ade F", 2, 2, 128, 123, 105, 102, 235, 227, "3.4%", 155, 72, 7583710],
+      ["Sleman Ngaglik LM", "Ade F", 0, 0, 279, 222, 116, 94, 395, 316, "20.0%", 165, 151, 10831700],
+      ["Progo Wates", "Ade F", 0, 0, 249, 201, 93, 85, 342, 286, "16.4%", 164, 122, 10517200],
+      ["Sleman Gamping LM", "Ade F", 0, 0, 124, 98, 96, 73, 220, 171, "22.3%", 147, 24, 7026930],
+      ["Sleman Depok LM", "Ade F", 0, 0, 191, 134, 71, 42, 262, 176, "32.8%", 161, 15, 3086800],
+      ["Gunung Kidul Wonosari LM", "Ade F", 0, 0, 69, 60, 36, 36, 105, 96, "8.6%", 82, 14, 7417760],
+      ["Bantul LM", "Ade F", 2, 2, 128, 114, 31, 27, 161, 143, "11.2%", 42, 101, 4258070],
+      ["Sleman Moyudan", "Ade F", 0, 0, 56, 51, 26, 26, 82, 77, "6.1%", 42, 35, 2515920],
+      ["Sleman Kalasan", "Ade F", 0, 0, 134, 100, 30, 21, 164, 121, "26.2%", 60, 61, 5135510],
+      ["Bantul Kasihan LM", "Ade F", 2, 2, 65, 52, 17, 15, 84, 69, "17.9%", 55, 14, 1567590],
+      ["Bantul Dlingo", "Ade F", 0, 0, 9, 9, 9, 9, 18, 18, "0.0%", 10, 8, 1129030],
+      ["Gunung Kidul Panggang", "Ade F", 0, 0, 6, 5, 4, 4, 10, 9, "10.0%", 3, 6, 74282],
+      ["Gunung Kidul Ngawen", "Ade F", 0, 0, 6, 5, 2, 2, 8, 7, "12.5%", 4, 3, 529301],
+      ["Gunung Kidul Girisubo", "Ade F", 0, 0, 1, 0, 1, 1, 2, 1, "50.0%", 0, 1, 0],
+      ["Gunung Kidul Patuk", "Ade F", 0, 0, 3, 1, 0, 0, 3, 1, "66.7%", 1, 0, 0],
+      ["Magelang Mertoyudan LM", "Prananda K", 0, 0, 227, 175, 144, 125, 371, 300, "19.1%", 233, 67, 10784100],
+      ["Temanggung LM", "Prananda K", 4, 3, 129, 107, 83, 77, 216, 187, "13.4%", 150, 37, 5774270],
+      ["Salatiga Argomulyo LM", "Prananda K", 3, 3, 131, 112, 77, 72, 211, 187, "11.4%", 117, 70, 7642200],
+      ["Temanggung Kaloran", "Prananda K", 1, 1, 63, 56, 68, 58, 132, 115, "12.9%", 77, 38, 9169780],
+      ["Temanggung Parakan", "Prananda K", 5, 5, 102, 72, 48, 45, 155, 122, "21.3%", 109, 13, 3494760],
+      ["Boyolali LM", "Prananda K", 0, 0, 114, 92, 45, 39, 159, 131, "17.6%", 95, 36, 6486840],
+      ["Banjarnegara Banjarnegara LM", "Prananda K", 0, 0, 135, 94, 47, 32, 182, 126, "30.8%", 52, 74, 4588040],
+      ["Semarang Tengaran", "Prananda K", 2, 2, 44, 41, 31, 30, 77, 73, "5.2%", 56, 17, 2120030],
+      ["Magelang Salaman", "Prananda K", 0, 0, 53, 45, 25, 25, 78, 70, "10.3%", 65, 5, 1591080],
+      ["Magelang Secang LM", "Prananda K", 0, 0, 134, 97, 38, 25, 172, 122, "29.1%", 87, 35, 4372390],
+      ["Boyolali Ngemplak LM", "Prananda K", 0, 0, 30, 25, 19, 18, 49, 43, "12.2%", 30, 13, 1854290],
+      ["Temanggung Candiroto", "Prananda K", 0, 0, 44, 39, 17, 14, 61, 53, "13.1%", 48, 5, 1508050],
+      ["Wonosobo Selomerto LM", "Prananda K", 0, 0, 45, 38, 12, 12, 57, 50, "12.3%", 39, 11, 3143500],
+      ["Wonosobo Mojotengah", "Prananda K", 0, 0, 74, 61, 15, 12, 89, 73, "18.0%", 24, 49, 2418190],
+      ["Magelang Kaliangkrik", "Prananda K", 0, 0, 60, 51, 10, 9, 70, 60, "14.3%", 44, 16, 1428930],
+      ["Banjarnegara Implant ATT", "Prananda K", 0, 0, 0, 0, 8, 5, 8, 5, "37.5%", 5, 0, 245113],
+      ["Wonosobo Kertek", "Prananda K", 0, 0, 44, 29, 4, 4, 48, 33, "31.3%", 18, 15, 1059410],
+      ["Banjarnegara Karangkobar", "Prananda K", 0, 0, 68, 46, 6, 4, 74, 50, "32.4%", 5, 45, 2033420],
+      ["Boyolali Andong", "Prananda K", 0, 0, 48, 30, 7, 4, 55, 34, "38.2%", 13, 21, 1815160],
+      ["Banjarnegara Klampok", "Prananda K", 0, 0, 17, 10, 9, 4, 26, 14, "46.2%", 6, 8, 678253],
+      ["Tegal Slawi", "Bagus Ari M", 0, 0, 230, 198, 174, 148, 404, 346, "14.4%", 136, 210, 9691990],
+      ["Pemalang Randudongkal LM", "Bagus Ari M", 0, 0, 95, 77, 101, 91, 196, 168, "14.3%", 75, 93, 5027080],
+      ["Pekalongan Wiradesa LM", "Bagus Ari M", 2, 0, 124, 98, 73, 61, 199, 159, "20.1%", 95, 64, 7519080],
+      ["Tegal Barat LM", "Bagus Ari M", 0, 0, 139, 92, 65, 47, 204, 139, "31.9%", 72, 67, 4846010],
+      ["Brebes Kersana", "Bagus Ari M", 0, 0, 98, 72, 35, 28, 133, 100, "24.8%", 22, 78, 1862900],
+      ["Brebes Bumiayu", "Bagus Ari M", 0, 0, 91, 65, 34, 28, 125, 93, "25.6%", 48, 45, 2649410],
+      ["Tegal Balapulang", "Bagus Ari M", 1, 0, 81, 59, 24, 21, 106, 80, "24.5%", 40, 40, 3160410],
+      ["Pemalang Taman LM", "Bagus Ari M", 1, 0, 104, 84, 29, 19, 134, 103, "23.1%", 39, 64, 2726340],
+      ["Brebes Wanasari", "Bagus Ari M", 0, 0, 36, 31, 16, 16, 52, 47, "9.6%", 26, 21, 2771890],
+      ["Tegal Talang", "Bagus Ari M", 0, 0, 114, 87, 18, 15, 132, 102, "22.7%", 86, 16, 1957070],
+      ["Batang Bandar", "Bagus Ari M", 0, 0, 43, 23, 21, 14, 64, 37, "42.2%", 6, 31, 1629890],
+      ["Pemalang Comal", "Bagus Ari M", 0, 0, 67, 34, 19, 14, 86, 48, "44.2%", 13, 35, 2060120],
+      ["Pekalongan Kajen", "Bagus Ari M", 1, 1, 60, 46, 18, 13, 79, 60, "24.1%", 18, 42, 3866640],
+      ["Batang Limpung", "Bagus Ari M", 0, 0, 61, 48, 15, 11, 76, 59, "22.4%", 39, 20, 2872040],
+      ["Tegal Suradadi", "Bagus Ari M", 0, 0, 21, 15, 13, 11, 34, 26, "23.5%", 12, 14, 506320],
+      ["Pekalongan Wiradesa", "Bagus Ari M", 1, 1, 53, 41, 17, 10, 71, 52, "26.8%", 4, 48, 2002330],
+      ["Batang Kauman LM", "Bagus Ari M", 0, 0, 17, 15, 7, 7, 24, 22, "8.3%", 3, 19, 820247],
+      ["Pekalongan Rejosari LM", "Bagus Ari M", 3, 2, 36, 26, 7, 7, 46, 35, "23.9%", 15, 20, 1995320],
+      ["Tegal Bumijawa", "Bagus Ari M", 0, 0, 12, 9, 3, 3, 15, 12, "20.0%", 3, 9, 1094100],
+      ["Brebes Larangan", "Bagus Ari M", 0, 0, 33, 22, 2, 1, 35, 23, "34.3%", 7, 16, 349354],
+      ["Tegal Adiwerna LM", "Bagus Ari M", 0, 0, 19, 7, 9, 1, 28, 8, "71.4%", 1, 7, 335706],
+      ["Brebes Salem", "Bagus Ari M", 0, 0, 13, 11, 0, 0, 13, 11, "15.4%", 0, 11, 238746],
+      ["Brebes Bulakamba", "Bagus Ari M", 0, 0, 7, 6, 1, 0, 8, 6, "25.0%", 0, 6, 266896],
+      ["Brebes Losari", "Bagus Ari M", 0, 0, 7, 6, 1, 0, 8, 6, "25.0%", 0, 6, 0],
+      ["Solo Banjarsari LM", "Putra Adi P", 3, 2, 256, 218, 88, 86, 347, 306, "11.8%", 224, 82, 4681180],
+      ["Karanganyar Tasikmadu LM", "Putra Adi P", 6, 4, 213, 165, 76, 55, 295, 224, "24.1%", 91, 133, 8798140],
+      ["Sragen LM", "Putra Adi P", 13, 12, 149, 112, 77, 55, 239, 179, "25.1%", 55, 124, 5522230],
+      ["Solo Laweyan LM", "Putra Adi P", 6, 1, 169, 99, 60, 54, 235, 154, "34.5%", 65, 89, 5480950],
+      ["Klaten Utara LM", "Putra Adi P", 9, 7, 219, 166, 53, 45, 281, 218, "22.4%", 56, 162, 9359010],
+      ["Klaten Jogonalan", "Putra Adi P", 0, 0, 110, 71, 59, 45, 169, 116, "31.4%", 43, 73, 2091360],
+      ["Sukoharjo Grogol LM", "Putra Adi P", 10, 5, 126, 80, 59, 45, 195, 130, "33.3%", 82, 48, 3805950],
+      ["Wonogiri Slogohimo", "Putra Adi P", 0, 0, 55, 31, 33, 25, 88, 56, "36.4%", 38, 18, 2393540],
+      ["Sukoharjo Sukoharjo", "Putra Adi P", 2, 1, 69, 42, 22, 19, 93, 62, "33.3%", 26, 36, 2174930],
+      ["Karanganyar Colomadu", "Putra Adi P", 2, 0, 87, 56, 13, 11, 102, 67, "34.3%", 6, 61, 2516040],
+      ["Wonogiri Ngadirojo LM", "Putra Adi P", 0, 0, 52, 43, 13, 10, 65, 53, "18.5%", 50, 3, 2310580],
+      ["Sragen Gemolong", "Putra Adi P", 3, 3, 35, 22, 12, 9, 50, 34, "32.0%", 5, 29, 1049090],
+      ["Wonogiri Wuryantoro", "Putra Adi P", 0, 0, 14, 10, 3, 3, 17, 13, "23.5%", 12, 1, 889120],
+      ["Wonogiri Pracimantoro", "Putra Adi P", 0, 0, 33, 32, 2, 2, 35, 34, "2.9%", 11, 23, 1311020],
+      ["Karanganyar Gondangrejo", "Putra Adi P", 1, 0, 6, 4, 1, 1, 8, 5, "37.5%", 0, 5, 12700],
+      ["Kendal Patebon LM", "Agus Budi H", 3, 3, 273, 243, 160, 144, 436, 390, "10.6%", 278, 112, 4232850],
+      ["Semarang Ambarawa LM", "Agus Budi H", 0, 0, 70, 57, 78, 66, 148, 123, "16.9%", 91, 32, 8658020],
+      ["Semarang Ungaran Barat", "Agus Budi H", 1, 1, 88, 78, 54, 40, 143, 119, "16.8%", 77, 42, 5844610],
+      ["Semarang Pedurungan LM", "Agus Budi H", 3, 1, 34, 29, 30, 25, 67, 55, "17.9%", 31, 24, 4381380],
+      ["Semarang Barat", "Agus Budi H", 1, 1, 35, 18, 38, 23, 74, 42, "43.2%", 17, 25, 2278630],
+      ["Semarang Gajahmungkur LM", "Agus Budi H", 2, 1, 16, 6, 22, 17, 40, 24, "40.0%", 16, 8, 3769160],
+      ["Semarang Banyumanik", "Agus Budi H", 0, 0, 24, 11, 24, 15, 48, 26, "45.8%", 13, 13, 2369660],
+      ["Kendal Weleri", "Agus Budi H", 1, 1, 32, 29, 13, 12, 46, 42, "8.7%", 26, 16, 2290000],
+      ["Semarang Ngaliyan", "Agus Budi H", 2, 2, 25, 20, 14, 11, 41, 33, "19.5%", 12, 21, 1806360],
+      ["Semarang Mijen", "Agus Budi H", 1, 1, 17, 11, 9, 9, 27, 21, "22.2%", 9, 12, 1189700],
+      ["Semarang Tembalang LM", "Agus Budi H", 2, 0, 22, 7, 11, 9, 35, 16, "54.3%", 12, 4, 2197700],
+      ["Kendal Boja", "Agus Budi H", 1, 0, 44, 37, 12, 8, 57, 45, "21.1%", 8, 37, 692947],
+      ["Semarang Tengah", "Agus Budi H", 1, 1, 27, 20, 7, 7, 35, 28, "20.0%", 4, 24, 819300],
+      ["Semarang Gunungpati", "Agus Budi H", 0, 0, 8, 3, 7, 7, 15, 10, "33.3%", 9, 1, 492400],
+      ["Semarang Tugu LM", "Agus Budi H", 2, 1, 18, 18, 6, 6, 26, 25, "3.8%", 25, 0, 658749],
+      ["Kendal Patean", "Agus Budi H", 2, 2, 23, 23, 5, 3, 30, 28, "6.7%", 9, 19, 1506650],
+      ["Banyumas Pekuncen", "Agus Arif D", 0, 0, 152, 130, 108, 92, 260, 222, "14.6%", 73, 149, 6971400],
+      ["Banyumas Kebasen LM", "Agus Arif D", 2, 2, 120, 97, 58, 53, 180, 152, "15.6%", 76, 76, 6872070],
+      ["Banyumas Patikraja LM", "Agus Arif D", 1, 1, 99, 78, 52, 45, 152, 124, "18.4%", 89, 35, 5863250],
+      ["Kebumen Gombong", "Agus Arif D", 0, 0, 73, 65, 37, 33, 110, 98, "10.9%", 85, 13, 6725400],
+      ["Cilacap Utara LM", "Agus Arif D", 0, 0, 25, 20, 30, 30, 55, 50, "9.1%", 40, 10, 6943680],
+      ["Purworejo", "Agus Arif D", 0, 0, 76, 68, 25, 24, 101, 92, "8.9%", 86, 6, 2686940],
+      ["Kebumen LM", "Agus Arif D", 0, 0, 50, 47, 19, 19, 69, 66, "4.3%", 39, 27, 1586270],
+      ["Purbalingga LM", "Agus Arif D", 0, 0, 87, 70, 18, 17, 105, 87, "17.1%", 19, 68, 3424400],
+      ["Kebumen Mirit", "Agus Arif D", 0, 0, 15, 13, 10, 10, 25, 23, "8.0%", 18, 5, 1798620],
+      ["Purworejo Kutoarjo", "Agus Arif D", 0, 0, 14, 13, 5, 5, 19, 18, "5.3%", 14, 4, 1496740],
+      ["Cilacap Karangpucung LM", "Agus Arif D", 0, 0, 24, 24, 4, 4, 28, 28, "0.0%", 17, 11, 1226850],
+      ["Purbalingga Karanganyar", "Agus Arif D", 0, 0, 11, 8, 4, 4, 15, 12, "20.0%", 4, 8, 493600],
+      ["Purworejo Bruno", "Agus Arif D", 0, 0, 6, 4, 1, 1, 7, 5, "28.6%", 1, 4, 100096],
+      ["Purbalingga Kertanegara", "Agus Arif D", 0, 0, 7, 5, 0, 0, 7, 5, "28.6%", 0, 5, 0],
+      ["Kudus Mejobo LM", "Heri Setiawan", 2, 1, 74, 49, 40, 27, 116, 77, "33.6%", 29, 48, 3421410],
+      ["Pati LM", "Heri Setiawan", 2, 2, 99, 69, 30, 24, 131, 95, "27.5%", 51, 44, 5002640],
+      ["Demak LM", "Heri Setiawan", 3, 3, 76, 57, 22, 17, 101, 77, "23.8%", 56, 21, 4004650],
+      ["Demak Mranggen", "Heri Setiawan", 2, 2, 38, 23, 19, 16, 59, 41, "30.5%", 32, 9, 2729280],
+      ["Grobogan Wirosari", "Heri Setiawan", 2, 1, 61, 39, 23, 15, 86, 55, "36.0%", 9, 46, 3234840],
+      ["Rembang Rembang", "Heri Setiawan", 3, 1, 35, 29, 18, 14, 56, 44, "21.4%", 12, 32, 2987160],
+      ["Kudus Gebog", "Heri Setiawan", 5, 5, 63, 53, 13, 12, 81, 70, "13.6%", 31, 39, 1977580],
+      ["Jepara Tahunan LM", "Heri Setiawan", 3, 3, 87, 69, 20, 12, 110, 84, "23.6%", 41, 43, 2581170],
+      ["Grobogan Purwodadi LM", "Heri Setiawan", 6, 2, 46, 24, 21, 12, 73, 38, "47.9%", 9, 29, 2478930],
+      ["Blora LM", "Heri Setiawan", 2, 2, 14, 12, 14, 11, 30, 25, "16.7%", 11, 14, 1915670],
+      ["Grobogan Gubug", "Heri Setiawan", 1, 1, 16, 13, 9, 8, 26, 22, "15.4%", 10, 12, 1615800],
+      ["Kudus Jekulo", "Heri Setiawan", 1, 0, 10, 7, 9, 7, 20, 14, "30.0%", 13, 1, 650868],
+      ["Rembang Sedan", "Heri Setiawan", 3, 1, 10, 8, 4, 4, 17, 13, "23.5%", 2, 11, 362072],
+      ["Blora Cepu", "Heri Setiawan", 0, 0, 3, 3, 4, 3, 7, 6, "14.3%", 4, 2, 442703],
+      ["Blora Ngawen", "Heri Setiawan", 3, 2, 14, 11, 2, 2, 19, 15, "21.1%", 7, 8, 618740],
+      ["Blora Randublatung", "Heri Setiawan", 1, 1, 7, 7, 1, 1, 9, 9, "0.0%", 1, 8, 543576],
+      ["Rembang Pamotan", "Heri Setiawan", 0, 0, 14, 11, 1, 1, 15, 12, "20.0%", 6, 6, 9583]
+    ];
+
+    const GERAI_DATA = GERAI_ROWS.map(function (r) {
+      return {
+        branch: r[0], lead: r[1], nddS: r[2], nddE: r[3], akS: r[4], akE: r[5],
+        ovS: r[6], ovE: r[7], totS: r[8], totE: r[9], recRate: r[10],
+        recNum: parseFloat(String(r[10]).replace("%", "")) || 0,
+        belumAnt: r[11], sudahAnt: r[12], cod: r[13]
+      };
+    });
+
+    const state = {
+      activeTab: "all",
+      selectedLead: "ALL",
+      searchQuery: "",
+      sortKey: "ovE",
+      sortDir: "desc"
+    };
+
+    let regionChartInstance = null;
+    let toastTimer = null;
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString("id-ID"); }
+    function fmtRp(n) { return "Rp " + Number(n || 0).toLocaleString("id-ID"); }
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function showToast(msg, icon) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastIcon").textContent = icon || "\u2705";
+      document.getElementById("toastMsg").textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 3400);
+    }
+
+    function updateResetLeadBtn() {
+      const btn = document.getElementById("btnResetLead");
+      if (state.selectedLead === "ALL") {
+        btn.classList.add("hidden");
+      } else {
+        btn.classList.remove("hidden");
+        btn.textContent = "Reset Filter (" + state.selectedLead + ")";
+      }
+    }
+
+    function renderLeadCards() {
+      const grid = document.getElementById("leadCardsGrid");
+      let html = "";
+      for (let i = 0; i < AREA_LEAD_RAW.length; i++) {
+        const r = AREA_LEAD_RAW[i];
+        const lead = r[0], totS = r[7], totE = r[8], rec = r[10];
+        const recNum = parseFloat(String(rec).replace("%", "")) || 0;
+        const barWidth = Math.min(100, Math.max(4, recNum * 2.5));
+        const isActive = (state.selectedLead === lead);
+
+        html += '<button type="button" data-lead="' + escapeHtml(lead) + '" class="card-lead ' + (isActive ? "active " : "") + 'rounded-xl border border-brand-border bg-white p-3.5 text-left">';
+        html += '<div class="flex items-center justify-between gap-1"><span class="truncate text-xs font-bold text-brand-grayDark">' + escapeHtml(lead) + '</span><span class="rounded bg-brand-grayLight px-1.5 py-0.5 text-[10px] font-semibold text-brand-grayMid">#' + (i + 1) + '</span></div>';
+        html += '<div class="mt-2 text-2xl font-extrabold text-brand-main">' + escapeHtml(rec) + '</div>';
+        html += '<div class="mt-2.5 space-y-1.5"><div class="h-1.5 w-full overflow-hidden rounded-full bg-[#E0E0E0]"><div class="h-full rounded-full bg-[#616161]" style="width:100%"></div></div><div class="h-1.5 w-full overflow-hidden rounded-full bg-[#FFEBEE]"><div class="h-full rounded-full bg-[#C62828]" style="width:' + barWidth + '%"></div></div></div>';
+        html += '<div class="mt-2.5 flex items-center justify-between text-[11px] font-medium text-brand-grayMid"><span>S: <strong class="text-brand-grayDark">' + fmtNum(totS) + '</strong></span><span>E: <strong class="text-brand-dark">' + fmtNum(totE) + '</strong></span></div>';
+        html += '</button>';
+      }
+      grid.innerHTML = html;
+
+      const cards = grid.querySelectorAll(".card-lead");
+      const select = document.getElementById("filterLead");
+      for (let j = 0; j < cards.length; j++) {
+        cards[j].addEventListener("click", function () {
+          const clickedLead = this.getAttribute("data-lead");
+          state.selectedLead = (state.selectedLead === clickedLead) ? "ALL" : clickedLead;
+          select.value = state.selectedLead;
+          updateResetLeadBtn();
+          renderLeadCards();
+          renderGeraiTable();
+        });
+      }
+    }
+
+    function renderKpiTable() {
+      let totS = 0, totE = 0, totProg = 0, totBelum = 0, totCod = 0, html = "";
+      for (let i = 0; i < KPI_DATA.length; i++) {
+        const k = KPI_DATA[i];
+        totS += k.start; totE += k.end; totProg += k.progress; totBelum += k.belumAnt; totCod += k.cod;
+        html += '<tr class="' + (i % 2 === 1 ? "bg-brand-grayLight" : "bg-white") + ' border-b border-brand-border">';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-4 py-3 font-semibold text-brand-grayDark">' + escapeHtml(k.label) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right">' + fmtNum(k.start) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right font-semibold text-brand-dark">' + fmtNum(k.end) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right font-medium text-brand-main">' + fmtNum(k.progress) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right font-bold">' + escapeHtml(k.rate) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right">' + fmtNum(k.belumAnt) + '</td>';
+        html += '<td class="whitespace-nowrap px-4 py-3 text-right font-medium">' + fmtRp(k.cod) + '</td></tr>';
+      }
+      const totRate = totS > 0 ? ((totS - totE) / totS * 100).toFixed(1) + "%" : "0.0%";
+      html += '<tr class="bg-[#EEEEEE] font-bold text-brand-grayDark"><td class="whitespace-nowrap border-r border-brand-border px-4 py-3">Total All</td><td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right">' + fmtNum(totS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right text-brand-dark">' + fmtNum(totE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right text-brand-main">' + fmtNum(totProg) + '</td><td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right">' + totRate + '</td><td class="whitespace-nowrap border-r border-brand-border px-4 py-3 text-right">' + fmtNum(totBelum) + '</td><td class="whitespace-nowrap px-4 py-3 text-right">' + fmtRp(totCod) + '</td></tr>';
+      document.getElementById("kpiTableBody").innerHTML = html;
+    }
+
+    function renderRegionTable() {
+      let nddS = 0, nddE = 0, akS = 0, akE = 0, ovS = 0, ovE = 0, totS = 0, totE = 0, prog = 0, belumAnt = 0, cod = 0, html = "";
+      for (let i = 0; i < AREA_LEAD_RAW.length; i++) {
+        const r = AREA_LEAD_RAW[i];
+        nddS += r[1]; nddE += r[2]; akS += r[3]; akE += r[4]; ovS += r[5]; ovE += r[6];
+        totS += r[7]; totE += r[8]; prog += r[9]; belumAnt += r[11]; cod += r[12];
+        html += '<tr class="' + (i % 2 === 1 ? "bg-brand-grayLight" : "bg-white") + ' border-b border-brand-border hover:bg-brand-soft/40">';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-3 py-2.5 font-semibold text-brand-grayDark">' + escapeHtml(r[0]) + '</td>';
+        for (let c = 1; c <= 12; c++) {
+          const extra = (c === 6) ? " font-bold text-brand-dark" : (c === 9) ? " font-medium text-brand-main" : (c === 10) ? " font-bold" : (c === 8) ? " font-semibold" : (c === 12) ? " font-medium" : "";
+          const border = (c === 12) ? "" : " border-r border-brand-border";
+          const val = (c === 10) ? escapeHtml(r[c]) : (c === 12) ? fmtRp(r[c]) : fmtNum(r[c]);
+          html += '<td class="whitespace-nowrap' + border + ' px-3 py-2.5 text-right' + extra + '">' + val + '</td>';
+        }
+        html += '</tr>';
+      }
+      document.getElementById("regionTableBody").innerHTML = html;
+      const recTot = totS > 0 ? ((totS - totE) / totS * 100).toFixed(1) + "%" : "0.0%";
+      document.getElementById("regionTableFoot").innerHTML =
+        '<tr class="bg-[#EEEEEE] font-bold text-brand-grayDark"><td class="whitespace-nowrap border-r border-brand-border px-3 py-3">Total</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(nddS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(nddE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(akS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(akE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(ovS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right text-brand-dark">' + fmtNum(ovE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(totS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(totE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right text-brand-main">' + fmtNum(prog) + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + recTot + '</td><td class="whitespace-nowrap border-r border-brand-border px-3 py-3 text-right">' + fmtNum(belumAnt) + '</td><td class="whitespace-nowrap px-3 py-3 text-right">' + fmtRp(cod) + '</td></tr>';
+    }
+
+    function renderRegionChart() {
+      if (typeof Chart === "undefined") return;
+      const canvas = document.getElementById("regionChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (regionChartInstance) regionChartInstance.destroy();
+      regionChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: AREA_LEAD_RAW.map(function (r) { return r[0]; }),
+          datasets: [
+            { label: "Total Start (15:48)", data: AREA_LEAD_RAW.map(function (r) { return r[7]; }), backgroundColor: "#757575", borderRadius: 6, barPercentage: 0.85, categoryPercentage: 0.7 },
+            { label: "Total End (15:46)", data: AREA_LEAD_RAW.map(function (r) { return r[8]; }), backgroundColor: "#C62828", borderRadius: 6, barPercentage: 0.85, categoryPercentage: 0.7 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#424242",
+              titleFont: { family: "Inter", weight: "bold" },
+              bodyFont: { family: "Inter" },
+              padding: 10,
+              callbacks: { label: function (context) { return context.dataset.label + ": " + fmtNum(context.parsed.y) + " paket"; } }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: "#424242", font: { family: "Inter", weight: "600", size: 11 } } },
+            y: { beginAtZero: true, grid: { color: "#EEEEEE" }, ticks: { color: "#616161", font: { family: "Inter", size: 11 }, callback: function (v) { return fmtNum(v); } } }
+          }
+        }
+      });
+    }
+
+    function openImageFallbackModal(dataUrl, fileName, titleText, customHint) {
+      document.getElementById("pngModalTitle").textContent = titleText;
+      document.getElementById("pngModalHint").innerHTML = customHint;
+      document.getElementById("pngPreviewImg").src = dataUrl;
+      const dlLink = document.getElementById("pngDownloadLink");
+      dlLink.href = dataUrl;
+      dlLink.download = fileName;
+      const modal = document.getElementById("pngModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function copySectionImage(elementId, filePrefix) {
+      if (typeof html2canvas === "undefined") { showToast("Pustaka html2canvas belum siap.", "\u26A0\uFE0F"); return; }
+      const target = document.getElementById(elementId);
+      if (!target) return;
+      const suffix = (elementId === "sectionGerai" && state.selectedLead !== "ALL") ? "_" + state.selectedLead.replace(/\s+/g, "_") : "";
+      const fileName = filePrefix + suffix + "_" + REPORT_META.date + ".png";
+      const titleText = "Copy Image - " + filePrefix.replace(/_/g, " ");
+      showToast("Menyiapkan gambar tabel penuh untuk WhatsApp...", "\u23F3");
+
+      const scrollBoxes = Array.prototype.slice.call(target.querySelectorAll(".table-scroll"));
+      const savedStyles = [];
+      for (let i = 0; i < scrollBoxes.length; i++) {
+        const box = scrollBoxes[i];
+        savedStyles.push({ el: box, overflowX: box.style.overflowX, overflowY: box.style.overflowY, maxHeight: box.style.maxHeight, width: box.style.width, scrollLeft: box.scrollLeft, scrollTop: box.scrollTop });
+        box.scrollLeft = 0; box.scrollTop = 0; box.style.overflowX = "visible"; box.style.overflowY = "visible"; box.style.maxHeight = "none";
+      }
+
+      const prevTargetWidth = target.style.width, prevTargetMaxWidth = target.style.maxWidth;
+      const tables = target.querySelectorAll("table");
+      let fullWidth = target.scrollWidth;
+      for (let t = 0; t < tables.length; t++) {
+        if (tables[t].scrollWidth + 40 > fullWidth) fullWidth = tables[t].scrollWidth + 40;
+      }
+      if (fullWidth > target.clientWidth) { target.style.width = fullWidth + "px"; target.style.maxWidth = "none"; }
+
+      function restoreLayout() {
+        target.style.width = prevTargetWidth; target.style.maxWidth = prevTargetMaxWidth;
+        for (let k = 0; k < savedStyles.length; k++) {
+          const s = savedStyles[k];
+          s.el.style.overflowX = s.overflowX; s.el.style.overflowY = s.overflowY; s.el.style.maxHeight = s.maxHeight; s.el.style.width = s.width; s.el.scrollLeft = s.scrollLeft; s.el.scrollTop = s.scrollTop;
+        }
+      }
+
+      html2canvas(target, {
+        scale: 2, backgroundColor: "#FFFFFF", useCORS: true, logging: false,
+        width: target.scrollWidth, height: target.scrollHeight,
+        windowWidth: Math.max(document.documentElement.clientWidth, target.scrollWidth + 48),
+        windowHeight: Math.max(document.documentElement.clientHeight, target.scrollHeight + 48),
+        scrollX: 0, scrollY: 0
+      }).then(function (canvas) {
+        restoreLayout();
+        const dataUrl = canvas.toDataURL("image/png");
+        const canWriteImage = typeof ClipboardItem !== "undefined" && navigator.clipboard && typeof navigator.clipboard.write === "function" && window.isSecureContext;
+        if (!canWriteImage) {
+          openImageFallbackModal(dataUrl, fileName, titleText, "Browser tidak mendukung <code>ClipboardItem</code>. Klik kanan gambar &rarr; <strong>Salin gambar</strong> lalu paste di WhatsApp.");
+          return;
+        }
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            openImageFallbackModal(dataUrl, fileName, titleText, "Gagal membuat blob PNG. Klik kanan gambar &rarr; <strong>Salin gambar</strong>.");
+            return;
+          }
+          navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+            .then(function () { showToast("Gambar tabel penuh berhasil disalin! Siap paste (Ctrl+V) ke WhatsApp."); })
+            .catch(function () { openImageFallbackModal(dataUrl, fileName, titleText, "Akses clipboard gambar diblokir. Klik kanan gambar &rarr; <strong>Salin gambar</strong>."); });
+        }, "image/png");
+      }).catch(function (err) {
+        restoreLayout();
+        showToast("Gagal merender gambar: " + err.message, "\u26A0\uFE0F");
+      });
+    }
+
+    function getFilteredGerai() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = GERAI_DATA.filter(function (g) {
+        const matchLead = (state.selectedLead === "ALL" || g.lead === state.selectedLead);
+        const matchSearch = (!q || g.branch.toLowerCase().indexOf(q) !== -1 || g.lead.toLowerCase().indexOf(q) !== -1);
+        return matchLead && matchSearch;
+      });
+      const key = state.sortKey, mult = (state.sortDir === "asc") ? 1 : -1;
+      filtered.sort(function (a, b) {
+        if (typeof a[key] === "string") return a[key].localeCompare(b[key], "id") * mult;
+        return (a[key] - b[key]) * mult;
+      });
+      return filtered;
+    }
+
+    function renderGeraiTable() {
+      const rows = getFilteredGerai();
+      document.getElementById("geraiCountBadge").textContent = rows.length + " Gerai";
+      if (rows.length === 0) {
+        document.getElementById("geraiTableBody").innerHTML = '<tr><td colspan="14" class="px-4 py-8 text-center text-sm text-brand-grayMid">Tidak ada gerai yang cocok dengan filter saat ini.</td></tr>';
+        document.getElementById("geraiTableFoot").innerHTML = "";
+        return;
+      }
+      let nddS = 0, nddE = 0, akS = 0, akE = 0, ovS = 0, ovE = 0, totS = 0, totE = 0, belumAnt = 0, sudahAnt = 0, cod = 0, html = "";
+      for (let i = 0; i < rows.length; i++) {
+        const g = rows[i];
+        nddS += g.nddS; nddE += g.nddE; akS += g.akS; akE += g.akE; ovS += g.ovS; ovE += g.ovE; totS += g.totS; totE += g.totE; belumAnt += g.belumAnt; sudahAnt += g.sudahAnt; cod += g.cod;
+        html += '<tr class="' + (i % 2 === 1 ? "bg-brand-grayLight" : "bg-white") + ' border-b border-brand-border hover:bg-brand-soft/40">';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-3 py-2 font-semibold text-brand-grayDark">' + escapeHtml(g.branch) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-3 py-2 text-brand-grayMid">' + escapeHtml(g.lead) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.nddS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.nddE) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.akS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.akE) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.ovS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right font-bold text-brand-dark">' + fmtNum(g.ovE) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.totS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right font-semibold">' + fmtNum(g.totE) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right font-bold text-brand-main">' + escapeHtml(g.recRate) + '</td>';
+        html += '<td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.belumAnt) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-2 text-right">' + fmtNum(g.sudahAnt) + '</td>';
+        html += '<td class="whitespace-nowrap px-3 py-2 text-right font-medium">' + fmtRp(g.cod) + '</td></tr>';
+      }
+      document.getElementById("geraiTableBody").innerHTML = html;
+      const recTot = totS > 0 ? ((totS - totE) / totS * 100).toFixed(1) + "%" : "0.0%";
+      document.getElementById("geraiTableFoot").innerHTML = '<tr><td colspan="2" class="whitespace-nowrap border-r border-brand-border px-3 py-3">Total (' + rows.length + ' Gerai)</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(nddS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(nddE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(akS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(akE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(ovS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right text-brand-dark">' + fmtNum(ovE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(totS) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(totE) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right text-brand-main">' + recTot + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(belumAnt) + '</td><td class="whitespace-nowrap border-r border-brand-border px-2.5 py-3 text-right">' + fmtNum(sudahAnt) + '</td><td class="whitespace-nowrap px-3 py-3 text-right">' + fmtRp(cod) + '</td></tr>';
+
+      const sortHeaders = document.querySelectorAll("th.sortable");
+      for (let j = 0; j < sortHeaders.length; j++) {
+        const th = sortHeaders[j], key = th.getAttribute("data-sort"), ind = th.querySelector(".sort-ind");
+        if (key === state.sortKey) { ind.textContent = (state.sortDir === "asc") ? "\u25B2" : "\u25BC"; ind.classList.remove("opacity-70"); }
+        else { ind.textContent = "\u2195"; ind.classList.add("opacity-70"); }
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text; textarea.style.position = "fixed"; textarea.style.opacity = "0";
+      document.body.appendChild(textarea); textarea.focus(); textarea.select();
+      try {
+        if (!document.execCommand("copy")) window.prompt("Salin manual dengan Ctrl+C lalu Enter:", text);
+      } catch (err) { window.prompt("Salin manual dengan Ctrl+C lalu Enter:", text); }
+      document.body.removeChild(textarea);
+    }
+
+    function copyTextToClipboard(text, silentToast) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text)
+          .then(function () { if (!silentToast) showToast("Ringkasan berhasil disalin ke clipboard!"); })
+          .catch(function () { fallbackCopy(text); if (!silentToast) showToast("Ringkasan disalin via fallback."); });
+      } else {
+        fallbackCopy(text);
+        if (!silentToast) showToast("Ringkasan disalin via fallback.");
+      }
+    }
+
+    function buildSummaryText() {
+      let text = "*UPDATE MONITORING HYPERCARE SLA CENTRAL JAVA*\nTanggal: " + REPORT_META.date + "\nBefore (Start): " + REPORT_META.beforeTime + " | After (End): " + REPORT_META.afterTime + "\n\n*RINGKASAN KPI SLA*\n";
+      for (let i = 0; i < KPI_DATA.length; i++) {
+        const k = KPI_DATA[i];
+        text += "- " + k.label + ": " + fmtNum(k.start) + " -> " + fmtNum(k.end) + " (" + fmtNum(k.progress) + " | Rec " + k.rate + ")\n";
+      }
+      text += "- *Total All*: 12,699 -> 10,109 (-2,590 | Rec 20.4%)\n\n*PERFORMA AREA LEAD*\n";
+      for (let j = 0; j < AREA_LEAD_RAW.length; j++) {
+        const r = AREA_LEAD_RAW[j];
+        text += (j + 1) + ". " + r[0] + " - Over SLA: " + fmtNum(r[6]) + " | Total: " + fmtNum(r[7]) + " -> " + fmtNum(r[8]) + " (Rec " + r[10] + ")\n";
+      }
+      return text;
+    }
+
+    function downloadCsvFile(csvContent, fileName) {
+      const str = String(csvContent);
+      const payload = str.charCodeAt(0) === 0xFEFF ? str : ("\uFEFF" + str.replace(/\r?\n/g, "\r\n"));
+      const blob = new Blob([payload], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function exportKpiCsv() {
+      const lines = ["Kategori SLA,Start (15:48),End (15:46),Progress,Recovery Rate (%),Belum ANT (End),Nilai COD (End)"];
+      for (let i = 0; i < KPI_DATA.length; i++) {
+        const k = KPI_DATA[i];
+        lines.push('"' + k.label + '",' + k.start + ',' + k.end + ',' + k.progress + ',"' + k.rate + '",' + k.belumAnt + ',' + k.cod);
+      }
+      lines.push('"Total All",12699,10109,-2590,"20.4%",5810,384810950');
+      downloadCsvFile(lines.join("\r\n"), "Ringkasan_KPI_SLA_" + REPORT_META.date + ".csv");
+      showToast("Export CSV Ringkasan KPI berhasil.");
+    }
+
+    function exportRegionCsv() {
+      const lines = ["Area Lead,NDD (S),NDD (E),Akan Over (S),Akan Over (E),Sudah Over (S),Sudah Over (E),Total (S),Total (E),Progress,Recovery Rate (%),Belum ANT,Nilai COD"];
+      for (let i = 0; i < AREA_LEAD_RAW.length; i++) {
+        const r = AREA_LEAD_RAW[i];
+        lines.push('"' + r[0] + '",' + r[1] + ',' + r[2] + ',' + r[3] + ',' + r[4] + ',' + r[5] + ',' + r[6] + ',' + r[7] + ',' + r[8] + ',' + r[9] + ',"' + r[10] + '",' + r[11] + ',' + r[12]);
+      }
+      downloadCsvFile(lines.join("\r\n"), "Perform_Level_Region_" + REPORT_META.date + ".csv");
+      showToast("Export CSV Perform Level Region berhasil.");
+    }
+
+    function exportGeraiCsv() {
+      const rows = getFilteredGerai();
+      const lines = ["Branch Name,Area Lead,NDD (S),NDD (E),Akan Over (S),Akan Over (E),Sudah Over (S),Sudah Over (E),Total (S),Total (E),Recovery Rate (%),Belum ANT,Sudah ANT,Nilai COD At Risk"];
+      for (let i = 0; i < rows.length; i++) {
+        const g = rows[i];
+        lines.push('"' + g.branch.replace(/"/g, '""') + '","' + g.lead + '",' + g.nddS + ',' + g.nddE + ',' + g.akS + ',' + g.akE + ',' + g.ovS + ',' + g.ovE + ',' + g.totS + ',' + g.totE + ',"' + g.recRate + '",' + g.belumAnt + ',' + g.sudahAnt + ',' + g.cod);
+      }
+      const suffix = (state.selectedLead === "ALL") ? "ALL" : state.selectedLead.replace(/\s+/g, "_");
+      downloadCsvFile(lines.join("\r\n"), "Perform_Level_Gerai_" + suffix + "_" + REPORT_META.date + ".csv");
+      showToast("Export CSV berhasil (" + rows.length + " gerai).");
+    }
+
+    // =========================================================
+    // EXPORT SUMBER DATA END VIA CLOUDFLARE PAGES FUNCTION
+    // =========================================================
+    async function exportEndData(category) {
+      if (!category) return;
+      const lead = state.selectedLead || "ALL";
+      const query = state.searchQuery.trim();
+
+      showToast("Mengambil raw data resi (" + category + ")...", "\u23F3");
+      try {
+        const res = await fetch("/api/export-end", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: category,
+            filterLead: lead,
+            searchQuery: query
+          })
+        });
+
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || contentType.indexOf("application/json") !== -1) {
+          const errJson = await res.json().catch(function () { return {}; });
+          throw new Error(errJson.error || ("HTTP " + res.status));
+        }
+
+        const rowCount = res.headers.get("x-row-count") || "";
+        const disposition = res.headers.get("content-disposition") || "";
+        const match = disposition.match(/filename="([^"]+)"/);
+        const fileName = match ? match[1] : ("Resi_" + category + "_" + REPORT_META.date + ".csv");
+        const csvText = await res.text();
+
+        if (!csvText.trim()) {
+          showToast("Tidak ada data resi asli pada filter aktif.", "\u2139\uFE0F");
+          return;
+        }
+
+        downloadCsvFile(csvText, fileName);
+        showToast("Export " + (rowCount ? rowCount + " baris " : "") + "resi asli berhasil.");
+      } catch (err) {
+        showToast("Gagal export raw data: " + err.message, "\u26A0\uFE0F");
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      for (let i = 0; i < tabBtns.length; i++) {
+        const btn = tabBtns[i], isAct = btn.getAttribute("data-tab") === tab;
+        btn.className = isAct
+          ? "tab-btn rounded-lg bg-brand-main px-3 py-2 text-xs font-semibold text-white shadow-sm transition sm:text-sm"
+          : "tab-btn rounded-lg px-3 py-2 text-xs font-semibold text-brand-grayMid transition hover:text-brand-grayDark sm:text-sm";
+      }
+      document.getElementById("sectionKpiRegion").classList.toggle("hidden", tab === "gerai");
+      document.getElementById("sectionGerai").classList.toggle("hidden", tab === "kpi");
+    }
+
+    function init() {
+      const filterLead = document.getElementById("filterLead");
+      for (let i = 0; i < AREA_LEAD_RAW.length; i++) {
+        const opt = document.createElement("option");
+        opt.value = AREA_LEAD_RAW[i][0]; opt.textContent = AREA_LEAD_RAW[i][0];
+        filterLead.appendChild(opt);
+      }
+
+      renderLeadCards(); renderKpiTable(); renderRegionTable(); renderRegionChart(); renderGeraiTable();
+
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      for (let i = 0; i < tabBtns.length; i++) {
+        tabBtns[i].addEventListener("click", function () { switchTab(this.getAttribute("data-tab")); });
+      }
+
+      filterLead.addEventListener("change", function (e) {
+        state.selectedLead = e.target.value; updateResetLeadBtn(); renderLeadCards(); renderGeraiTable();
+      });
+      document.getElementById("filterSearch").addEventListener("input", function (e) {
+        state.searchQuery = e.target.value; renderGeraiTable();
+      });
+      document.getElementById("btnResetLead").addEventListener("click", function () {
+        state.selectedLead = "ALL"; filterLead.value = "ALL"; updateResetLeadBtn(); renderLeadCards(); renderGeraiTable();
+      });
+      document.getElementById("btnResetAllFilters").addEventListener("click", function () {
+        state.selectedLead = "ALL"; state.searchQuery = ""; filterLead.value = "ALL"; document.getElementById("filterSearch").value = "";
+        updateResetLeadBtn(); renderLeadCards(); renderGeraiTable(); showToast("Semua filter telah direset.");
+      });
+
+      const sortHeaders = document.querySelectorAll("th.sortable");
+      for (let j = 0; j < sortHeaders.length; j++) {
+        sortHeaders[j].addEventListener("click", function () {
+          const key = this.getAttribute("data-sort");
+          if (state.sortKey === key) state.sortDir = (state.sortDir === "asc") ? "desc" : "asc";
+          else { state.sortKey = key; state.sortDir = (key === "branch" || key === "lead") ? "asc" : "desc"; }
+          renderGeraiTable();
+        });
+      }
+
+      document.getElementById("btnCopy").addEventListener("click", function () { copyTextToClipboard(buildSummaryText()); });
+      document.getElementById("btnPngKpi").addEventListener("click", function () { copySectionImage("cardKpiTable", "Ringkasan_KPI_SLA"); });
+      document.getElementById("btnCsvKpi").addEventListener("click", exportKpiCsv);
+      document.getElementById("btnPngRegion").addEventListener("click", function () { copySectionImage("cardRegionTable", "Perform_Level_Region"); });
+      document.getElementById("btnCsvRegion").addEventListener("click", exportRegionCsv);
+      document.getElementById("btnPngChart").addEventListener("click", function () { copySectionImage("cardChartSection", "Perbandingan_Volume_Area_Lead"); });
+      document.getElementById("btnPngGerai").addEventListener("click", function () { copySectionImage("sectionGerai", "Perform_Level_Gerai"); });
+      document.getElementById("btnCsvGerai").addEventListener("click", exportGeraiCsv);
+
+      const selEnd = document.getElementById("selExportEnd");
+      selEnd.addEventListener("change", function () {
+        const val = this.value;
+        this.value = "";
+        if (val) exportEndData(val);
+      });
+
+      function closePng() {
+        const m = document.getElementById("pngModal");
+        m.classList.add("hidden"); m.classList.remove("flex");
+      }
+      document.getElementById("closePngModal").addEventListener("click", closePng);
+      document.getElementById("btnClosePngFooter").addEventListener("click", closePng);
+      document.getElementById("pngModal").addEventListener("click", function (e) { if (e.target.id === "pngModal") closePng(); });
+    }
+
+    window.addEventListener("load", init);
+  </script>
 </body>
 </html>
