@@ -3,6 +3,9 @@
   "name": "hypercare-sla",
   "main": "src/index.js",
   "compatibility_date": "2025-01-01",
+  "vars": {
+    "APPS_SCRIPT_EXEC_URL": "https://script.google.com/macros/s/AKfycbwzDus_Y1KgkTsI6vU_spWBNIAWcH5kX-t0sxTbWFt5hZY_-7LgABzQ8s7TY88gso-5rQ/exec"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
