@@ -1049,6 +1049,10 @@
       document.getElementById("closePngModal").addEventListener("click", closePng);
       document.getElementById("btnClosePngFooter").addEventListener("click", closePng);
       document.getElementById("pngModal").addEventListener("click", function (e) { if (e.target.id === "pngModal") closePng(); });
+
+      // Always load the latest data from Google Sheets on every page visit/reload.
+      // Static HTML values are only a temporary fallback while the API request is running.
+      refreshDashboardFromAppsScript();
     }
 
     window.addEventListener("load", init);
