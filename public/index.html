@@ -926,7 +926,7 @@
 
     function sheetNumber(value) {
       if (typeof value === "number") return value;
-      const cleaned = String(value == null ? "" : value).replace(/[^0-9,.-]/g, "").replace(/\\.(?=.*\\.)/g, "").replace(",", ".");
+      const cleaned = String(value == null ? "" : value).replace(/[^0-9,.-]/g, "").replace(/\\./g, "").replace(",", ".");
       const parsed = Number(cleaned);
       return Number.isFinite(parsed) ? parsed : 0;
     }
