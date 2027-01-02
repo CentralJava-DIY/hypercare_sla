@@ -290,10 +290,10 @@
             </button>
             <select id="selExportEnd" aria-label="Export Data End" class="rounded-lg border border-white/25 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-brand-grayDark focus:outline-none">
               <option value="">Export Data End...</option>
-              <option value="NDD">NDD_End (104 resi)</option>
-              <option value="AKOV">Akan Oversla_End (6.673 resi)</option>
-              <option value="OV">Sudah Oversla_End (3.332 resi)</option>
-              <option value="ALL">Semua End (10.109 resi)</option>
+              <option value="NDD">NDD_End (menunggu refresh)</option>
+              <option value="AKOV">Akan Oversla_End (menunggu refresh)</option>
+              <option value="OV">Sudah Oversla_End (menunggu refresh)</option>
+              <option value="ALL">Semua End (menunggu refresh)</option>
             </select>
           </div>
         </div>
@@ -944,6 +944,14 @@
       const ts = data.timestamps || {};
       REPORT_META = { date: ts.dateReport || (payload && payload.refreshedAt ? String(payload.refreshedAt).slice(0, 10) : "-"), beforeTime: ts.beforeTime || "-", afterTime: ts.afterTime || "-" };
       KPI_DATA = data.kpiRows.filter(r => String(r[0] || "").trim().toLowerCase() !== "total" && String(r[0] || "").trim().toLowerCase() !== "total all").map(r => ({ label:String(r[0]||""), start:sheetNumber(r[1]), end:sheetNumber(r[2]), progress:sheetNumber(r[3]), rate:sheetPercent(r[4]), belumAnt:sheetNumber(r[5]), cod:sheetNumber(r[6]) }));
+      const counts = data.endCounts || {};
+      const exportSelect = document.getElementById("selExportEnd");
+      if (exportSelect) {
+        const labels = { NDD:"NDD_End", AKOV:"Akan Oversla_End", OV:"Sudah Oversla_End", ALL:"Semua End" };
+        Array.from(exportSelect.options).forEach(option => {
+          if (option.value && labels[option.value]) option.textContent = labels[option.value] + " (" + fmtNum(counts[option.value] || 0) + " resi)";
+        });
+      }
       AREA_LEAD_RAW = data.regionRows.filter(r => String(r[0] || "").trim().toLowerCase() !== "total").map(r => [String(r[0]||""),sheetNumber(r[1]),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12])]);
       GERAI_ROWS = data.geraiRows.map(r => [String(r[0]||""),String(r[1]||""),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12]),sheetNumber(r[13])]);
       GERAI_DATA = GERAI_ROWS.map(r => ({ branch:r[0],lead:r[1],nddS:r[2],nddE:r[3],akS:r[4],akE:r[5],ovS:r[6],ovE:r[7],totS:r[8],totE:r[9],recRate:r[10],recNum:sheetNumber(r[10]),belumAnt:r[11],sudahAnt:r[12],cod:r[13] }));
