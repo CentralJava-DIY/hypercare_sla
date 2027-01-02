@@ -98,6 +98,16 @@ function doPost(e) {
       return jsonResponse_({ ok: true, data: data });
     }
 
+    // API refresh dashboard: membaca ulang ringkasan dari Google Sheets.
+    if (body.action === "getDashboard") {
+      const data = getDashboardData();
+      return jsonResponse_({
+        ok: true,
+        data: data,
+        refreshedAt: Utilities.formatDate(new Date(), "Asia/Jakarta", "yyyy-MM-dd HH:mm:ss")
+      });
+    }
+
     return jsonResponse_({ ok: false, error: "Unknown action" });
   } catch (err) {
     return jsonResponse_({ ok: false, error: err.message || String(err) });
