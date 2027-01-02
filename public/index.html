@@ -942,7 +942,7 @@
       const data = payload && payload.data ? payload.data : payload;
       if (!data || !Array.isArray(data.kpiRows) || !Array.isArray(data.regionRows) || !Array.isArray(data.geraiRows)) throw new Error("Struktur data Apps Script tidak sesuai. Periksa range DASHBOARD.");
       const ts = data.timestamps || {};
-      REPORT_META = { date: ts.dateReport || REPORT_META.date, beforeTime: ts.beforeTime || REPORT_META.beforeTime, afterTime: ts.afterTime || REPORT_META.afterTime };
+      REPORT_META = { date: ts.dateReport || (payload && payload.refreshedAt ? String(payload.refreshedAt).slice(0, 10) : "-"), beforeTime: ts.beforeTime || "-", afterTime: ts.afterTime || "-" };
       KPI_DATA = data.kpiRows.map(r => ({ label:String(r[0]||""), start:sheetNumber(r[1]), end:sheetNumber(r[2]), progress:sheetNumber(r[3]), rate:sheetPercent(r[4]), belumAnt:sheetNumber(r[5]), cod:sheetNumber(r[6]) }));
       AREA_LEAD_RAW = data.regionRows.filter(r => String(r[0] || "").trim().toLowerCase() !== "total").map(r => [String(r[0]||""),sheetNumber(r[1]),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12])]);
       GERAI_ROWS = data.geraiRows.map(r => [String(r[0]||""),String(r[1]||""),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12]),sheetNumber(r[13])]);
