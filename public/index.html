@@ -357,19 +357,19 @@
   </div>
 
   <script>
-    const REPORT_META = {
+    let REPORT_META = {
       date: "2027-01-01",
       beforeTime: "15:48:11",
       afterTime: "15:46:38"
     };
 
-    const KPI_DATA = [
+    let KPI_DATA = [
       { label: "NDD", start: 149, end: 104, progress: -45, rate: "30.2%", belumAnt: 48, cod: 1740950 },
       { label: "Akan Over SLA", start: 8576, end: 6673, progress: -1903, rate: "22.2%", belumAnt: 3499, cod: 196407000 },
       { label: "Sudah Over SLA", start: 3974, end: 3332, progress: -642, rate: "16.2%", belumAnt: 2263, cod: 186663000 }
     ];
 
-    const AREA_LEAD_RAW = [
+    let AREA_LEAD_RAW = [
       ["Ade F", 6, 6, 1678, 1394, 877, 762, 2561, 2162, 399, "15.6%", 1491, 76003000],
       ["Prananda K", 15, 14, 1562, 1220, 713, 614, 2290, 1848, 442, "19.3%", 1273, 72207800],
       ["Bagus Ari M", 9, 4, 1561, 1172, 702, 566, 2272, 1742, 530, "23.3%", 760, 60249900],
@@ -379,7 +379,7 @@
       ["Heri Setiawan", 39, 27, 667, 484, 250, 186, 956, 697, 259, "27.1%", 324, 34576700]
     ];
 
-    const GERAI_ROWS = [
+    let GERAI_ROWS = [
       ["DIY Danurejan LM", "Ade F", 0, 0, 230, 219, 240, 225, 470, 444, "5.5%", 400, 44, 14329100],
       ["Bantul Banguntapan LM", "Ade F", 2, 2, 128, 123, 105, 102, 235, 227, "3.4%", 155, 72, 7583710],
       ["Sleman Ngaglik LM", "Ade F", 0, 0, 279, 222, 116, 94, 395, 316, "20.0%", 165, 151, 10831700],
@@ -504,7 +504,7 @@
       ["Rembang Pamotan", "Heri Setiawan", 0, 0, 14, 11, 1, 1, 15, 12, "20.0%", 6, 6, 9583]
     ];
 
-    const GERAI_DATA = GERAI_ROWS.map(function (r) {
+    let GERAI_DATA = GERAI_ROWS.map(function (r) {
       return {
         branch: r[0], lead: r[1], nddS: r[2], nddE: r[3], akS: r[4], akE: r[5],
         ovS: r[6], ovE: r[7], totS: r[8], totE: r[9], recRate: r[10],
@@ -923,6 +923,57 @@
       document.getElementById("sectionGerai").classList.toggle("hidden", tab === "kpi");
     }
 
+
+    function sheetNumber(value) {
+      if (typeof value === "number") return value;
+      const cleaned = String(value == null ? "" : value).replace(/[^0-9,.-]/g, "").replace(/\\.(?=.*\\.)/g, "").replace(",", ".");
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+    function sheetPercent(value) {
+      const n = sheetNumber(value);
+      return String(value || "").includes("%") ? String(value).trim() : n.toFixed(1) + "%";
+    }
+    function applyDashboardPayload(payload) {
+      const data = payload && payload.data ? payload.data : payload;
+      if (!data || !Array.isArray(data.kpiRows) || !Array.isArray(data.regionRows) || !Array.isArray(data.geraiRows)) throw new Error("Struktur data Apps Script tidak sesuai. Periksa range DASHBOARD.");
+      const ts = data.timestamps || {};
+      REPORT_META = { date: ts.dateReport || REPORT_META.date, beforeTime: ts.beforeTime || REPORT_META.beforeTime, afterTime: ts.afterTime || REPORT_META.afterTime };
+      KPI_DATA = data.kpiRows.map(r => ({ label:String(r[0]||""), start:sheetNumber(r[1]), end:sheetNumber(r[2]), progress:sheetNumber(r[3]), rate:sheetPercent(r[4]), belumAnt:sheetNumber(r[5]), cod:sheetNumber(r[6]) }));
+      AREA_LEAD_RAW = data.regionRows.map(r => [String(r[0]||""),sheetNumber(r[1]),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12])]);
+      GERAI_ROWS = data.geraiRows.map(r => [String(r[0]||""),String(r[1]||""),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12]),sheetNumber(r[13])]);
+      GERAI_DATA = GERAI_ROWS.map(r => ({ branch:r[0],lead:r[1],nddS:r[2],nddE:r[3],akS:r[4],akE:r[5],ovS:r[6],ovE:r[7],totS:r[8],totE:r[9],recRate:r[10],recNum:sheetNumber(r[10]),belumAnt:r[11],sudahAnt:r[12],cod:r[13] }));
+      const leadSelect = document.getElementById("filterLead");
+      const previousLead = state.selectedLead;
+      leadSelect.innerHTML = '<option value="ALL">Semua Area Lead</option>';
+      AREA_LEAD_RAW.forEach(r => { const option=document.createElement("option"); option.value=r[0]; option.textContent=r[0]; leadSelect.appendChild(option); });
+      state.selectedLead = AREA_LEAD_RAW.some(r => r[0] === previousLead) ? previousLead : "ALL";
+      leadSelect.value = state.selectedLead;
+      const meta = document.querySelectorAll("header strong");
+      if (meta.length >= 3) { meta[0].textContent=REPORT_META.date; meta[1].textContent=REPORT_META.beforeTime; meta[2].textContent=REPORT_META.afterTime; }
+      const totalBadge = document.querySelector("header .rounded-full");
+      if (totalBadge) totalBadge.textContent = "Total Data: " + GERAI_DATA.length + " Gerai • " + AREA_LEAD_RAW.length + " Area Lead";
+      updateResetLeadBtn(); renderLeadCards(); renderKpiTable(); renderRegionTable(); renderRegionChart(); renderGeraiTable();
+    }
+    async function refreshDashboardFromAppsScript() {
+      const button=document.getElementById("btnRefresh"), icon=document.getElementById("refreshIcon"), label=document.getElementById("refreshLabel");
+      if (button.disabled) return;
+      button.disabled=true; button.classList.add("opacity-70","cursor-wait"); icon.classList.add("animate-spin"); label.textContent="Memuat data...";
+      showToast("Mengambil data terbaru dari Google Sheets...", "⏳");
+      try {
+        const response=await fetch("/api/dashboard",{method:"GET",headers:{"Accept":"application/json"},cache:"no-store"});
+        const result=await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || ("HTTP "+response.status));
+        applyDashboardPayload(result);
+        showToast("Dashboard berhasil diperbarui dari Google Sheets.", "✓");
+      } catch(error) {
+        showToast("Refresh gagal: "+(error.message||String(error)), "✕");
+        console.error("Dashboard refresh error:",error);
+      } finally {
+        button.disabled=false; button.classList.remove("opacity-70","cursor-wait"); icon.classList.remove("animate-spin"); label.textContent="Refresh Data";
+      }
+    }
+
     function init() {
       const filterLead = document.getElementById("filterLead");
       for (let i = 0; i < AREA_LEAD_RAW.length; i++) {
@@ -962,21 +1013,7 @@
         });
       }
 
-      document.getElementById("btnRefresh").addEventListener("click", function () {
-        const button = this;
-        const icon = document.getElementById("refreshIcon");
-        const label = document.getElementById("refreshLabel");
-        if (button.disabled) return;
-        button.disabled = true;
-        button.classList.add("opacity-70", "cursor-wait");
-        icon.classList.add("animate-spin");
-        label.textContent = "Memuat ulang...";
-        showToast("Memuat ulang dashboard...", "\u23F3");
-        // Cache-busting reload: meminta ulang HTML terbaru dari deployment aktif.
-        const url = new URL(window.location.href);
-        url.searchParams.set("_refresh", String(Date.now()));
-        window.location.replace(url.toString());
-      });
+      document.getElementById("btnRefresh").addEventListener("click", refreshDashboardFromAppsScript);
       document.getElementById("btnCopy").addEventListener("click", function () { copyTextToClipboard(buildSummaryText()); });
       document.getElementById("btnPngKpi").addEventListener("click", function () { copySectionImage("cardKpiTable", "Ringkasan_KPI_SLA"); });
       document.getElementById("btnCsvKpi").addEventListener("click", exportKpiCsv);
