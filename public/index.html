@@ -607,9 +607,11 @@
     }
 
     function renderRegionTable() {
+      // Defensive guard: source rows named Total are excluded; footer computes the single grand total.
+      const regionRows = AREA_LEAD_RAW.filter(r => String(r[0] || "").trim().toLowerCase() !== "total");
       let nddS = 0, nddE = 0, akS = 0, akE = 0, ovS = 0, ovE = 0, totS = 0, totE = 0, prog = 0, belumAnt = 0, cod = 0, html = "";
-      for (let i = 0; i < AREA_LEAD_RAW.length; i++) {
-        const r = AREA_LEAD_RAW[i];
+      for (let i = 0; i < regionRows.length; i++) {
+        const r = regionRows[i];
         nddS += r[1]; nddE += r[2]; akS += r[3]; akE += r[4]; ovS += r[5]; ovE += r[6];
         totS += r[7]; totE += r[8]; prog += r[9]; belumAnt += r[11]; cod += r[12];
         html += '<tr class="' + (i % 2 === 1 ? "bg-brand-grayLight" : "bg-white") + ' border-b border-brand-border hover:bg-brand-soft/40">';
