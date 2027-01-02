@@ -942,7 +942,7 @@
       const ts = data.timestamps || {};
       REPORT_META = { date: ts.dateReport || REPORT_META.date, beforeTime: ts.beforeTime || REPORT_META.beforeTime, afterTime: ts.afterTime || REPORT_META.afterTime };
       KPI_DATA = data.kpiRows.map(r => ({ label:String(r[0]||""), start:sheetNumber(r[1]), end:sheetNumber(r[2]), progress:sheetNumber(r[3]), rate:sheetPercent(r[4]), belumAnt:sheetNumber(r[5]), cod:sheetNumber(r[6]) }));
-      AREA_LEAD_RAW = data.regionRows.map(r => [String(r[0]||""),sheetNumber(r[1]),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12])]);
+      AREA_LEAD_RAW = data.regionRows.filter(r => String(r[0] || "").trim().toLowerCase() !== "total").map(r => [String(r[0]||""),sheetNumber(r[1]),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12])]);
       GERAI_ROWS = data.geraiRows.map(r => [String(r[0]||""),String(r[1]||""),sheetNumber(r[2]),sheetNumber(r[3]),sheetNumber(r[4]),sheetNumber(r[5]),sheetNumber(r[6]),sheetNumber(r[7]),sheetNumber(r[8]),sheetNumber(r[9]),sheetPercent(r[10]),sheetNumber(r[11]),sheetNumber(r[12]),sheetNumber(r[13])]);
       GERAI_DATA = GERAI_ROWS.map(r => ({ branch:r[0],lead:r[1],nddS:r[2],nddE:r[3],akS:r[4],akE:r[5],ovS:r[6],ovE:r[7],totS:r[8],totE:r[9],recRate:r[10],recNum:sheetNumber(r[10]),belumAnt:r[11],sudahAnt:r[12],cod:r[13] }));
       const leadSelect = document.getElementById("filterLead");
