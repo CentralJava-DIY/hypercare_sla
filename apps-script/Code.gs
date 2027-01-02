@@ -153,8 +153,11 @@ function getDashboardData() {
     geraiRows = geraiRaw.slice(1).filter(r => r[0] !== "");
   }
 
+  const endCounts = getEndSheetCounts_();
+
   return {
     timestamps,
+    endCounts,
     kpiHeaders,
     kpiRows,
     regionHeaders,
@@ -164,6 +167,26 @@ function getDashboardData() {
   };
 }
 
+/** Hitung jumlah RESI aktual pada setiap sheet End. */
+function getEndSheetCounts_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const counts = {};
+  Object.keys(END_SHEET_MAP).forEach(function(key) {
+    const sheet = ss.getSheetByName(END_SHEET_MAP[key]);
+    if (!sheet || sheet.getLastRow() < 2) { counts[key] = 0; return; }
+    const values = sheet.getDataRange().getDisplayValues();
+    const headers = values[0].map(h => String(h).trim().toUpperCase());
+    const resiIndex = headers.indexOf("RESI");
+    if (resiIndex < 0) { counts[key] = 0; return; }
+    let count = 0;
+    for (let i = 1; i < values.length; i++) {
+      if (String(values[i][resiIndex] || "").trim() !== "") count++;
+    }
+    counts[key] = count;
+  });
+  counts.ALL = counts.NDD + counts.AKOV + counts.OV;
+  return counts;
+}
 /**
  * Export data resi ASLI dari sheet *_End (hanya untuk Level Gerai)
  */
